@@ -1,0 +1,16 @@
+-- Import orders, parts, suppliers, customers, purchase_orders from reports/.
+-- Set *_date columns to Date and quantity/cost columns to numeric in Power Query.
+-- Ratios return fractions: format OTD, OTIF, Stockout Rate and Supplier Reliability as %.
+Delivered Orders = CALCULATE(COUNTROWS(orders), orders[status] = "Delivered")
+OTD = DIVIDE(COUNTROWS(FILTER(orders, orders[status] = "Delivered" && orders[actual_date] <= orders[expected_date])), [Delivered Orders])
+OTIF = DIVIDE(COUNTROWS(FILTER(orders, orders[status] = "Delivered" && orders[actual_date] <= orders[expected_date] && orders[quantity] = orders[delivered_quantity])), [Delivered Orders])
+Average Processing Days = AVERAGEX(FILTER(orders, NOT ISBLANK(orders[processed_date])), DATEDIFF(orders[created_date], orders[processed_date], DAY))
+Supplier Lead Days = AVERAGEX(FILTER(purchase_orders, NOT ISBLANK(purchase_orders[received_date])), DATEDIFF(purchase_orders[ordered_date], purchase_orders[received_date], DAY))
+Backlog = CALCULATE(COUNTROWS(orders), orders[status] <> "Delivered")
+Stockout Rate = DIVIDE(CALCULATE(COUNTROWS(parts), parts[stock] = 0), COUNTROWS(parts))
+Supplier Reliability = DIVIDE(COUNTROWS(FILTER(purchase_orders, NOT ISBLANK(purchase_orders[received_date]) && purchase_orders[received_date] <= purchase_orders[expected_date])), COUNTROWS(FILTER(purchase_orders, NOT ISBLANK(purchase_orders[received_date]))))
+Team Workload = [Backlog]
+Resolution Days = AVERAGEX(FILTER(orders, orders[status] = "Delivered"), DATEDIFF(orders[created_date], orders[actual_date], DAY))
+Period COGS = SUMX(FILTER(orders, orders[delivered_quantity] > 0), orders[delivered_quantity] * RELATED(parts[unit_cost]))
+Average Inventory Value = SUMX(parts, DIVIDE(parts[opening_stock] + parts[stock], 2) * parts[unit_cost])
+Inventory Turnover = DIVIDE([Period COGS], [Average Inventory Value])
