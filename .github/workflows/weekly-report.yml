@@ -1,0 +1,49 @@
+name: Weekly reporting and aggregate publication
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: weekly-report
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.SUPPLY_CHAIN_DATABASE_URL }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      GOOGLE_SPREADSHEET_ID: ${{ vars.GOOGLE_SPREADSHEET_ID || '1LxJwVJfTPMZ56xVeH1jQ9o9fgMm9P0vTRE_XzWIJu5U' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate configuration and write temporary credentials
+        shell: python
+        run: |
+          import json,os,pathlib
+          if not os.environ.get('DATABASE_URL'): raise SystemExit('Set SUPPLY_CHAIN_DATABASE_URL repository secret')
+          if not os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON'): raise SystemExit('Set GOOGLE_SERVICE_ACCOUNT_JSON repository secret')
+          credentials=json.loads(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
+          path=pathlib.Path(os.environ['RUNNER_TEMP'])/'google-service-account.json'
+          path.write_text(json.dumps(credentials));path.chmod(0o600)
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'GOOGLE_APPLICATION_CREDENTIALS={path}\n')
+      - run: pip install -r requirements-integrations.txt
+      - run: python -m pipeline.run
+      - run: python -m pipeline.publish_sheets --spreadsheet-id "$GOOGLE_SPREADSHEET_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-performance-report
+          path: |
+            reports/weekly_report.pdf
+            reports/weekly_report.xlsx
+            reports/kpis.json
+            reports/quality.json
+      - name: Remove temporary credentials
+        if: always()
+        shell: python
+        run: |
+          import os,pathlib
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'google-service-account.json').unlink(missing_ok=True)
