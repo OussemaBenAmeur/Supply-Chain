@@ -1,0 +1,18 @@
+{
+  "majority": {
+    "accuracy": 0.7971014492753623,
+    "brier": 0.1644693225593572,
+    "roc_auc": 0.5
+  },
+  "logistic": {
+    "accuracy": 0.7536231884057971,
+    "brier": 0.17963207187522898,
+    "roc_auc": 0.5025974025974026
+  },
+  "evaluation": {
+    "train": 239,
+    "test": 69,
+    "split_date": "2026-09-18",
+    "note": "Synthetic outcomes are randomized; model may not beat baseline. No causal or production claims."
+  }
+}
