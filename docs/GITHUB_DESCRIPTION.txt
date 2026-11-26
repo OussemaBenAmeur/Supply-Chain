@@ -1,0 +1,1 @@
+Industrial supply-chain operations and analytics portal with FastAPI, PostgreSQL, Pandas ETL, inventory tracking, partial deliveries, procurement workflows, KPI dashboards, Excel/PDF reporting and Google Sheets integration.
